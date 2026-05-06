@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Yuno KPI Dashboard — UX Mockups</title>
+<link rel="stylesheet" href="mockup-shared.css">
+<style>
+  body { overflow-y: auto; }
+  .landing {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 80px 32px 120px;
+  }
+  .landing h1 { font-size: 36px; margin-bottom: 8px; letter-spacing: -0.02em; }
+  .landing .lede { font-size: 16px; color: var(--text-muted); margin-bottom: 40px; line-height: 1.5; }
+  .pattern-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .pattern-card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    text-decoration: none;
+    color: var(--text);
+    display: block;
+    transition: all 0.15s;
+  }
+  .pattern-card:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 32px rgba(62,79,224,0.12);
+  }
+  .pattern-card .label {
+    font-size: 11px; color: var(--primary);
+    font-weight: 700; letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: rgba(62,79,224,0.08);
+    padding: 4px 10px; border-radius: 4px;
+    display: inline-block;
+    margin-bottom: 14px;
+  }
+  .pattern-card h2 {
+    font-size: 20px;
+    margin-bottom: 8px;
+    line-height: 1.2;
+  }
+  .pattern-card p {
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .pattern-card.recommended { border-color: var(--primary); border-width: 2px; }
+  .pattern-card.recommended::before {
+    content: 'RECOMMENDED';
+    position: absolute;
+    transform: translate(-12px, -38px);
+    font-size: 10px; font-weight: 700;
+    color: var(--good);
+    background: var(--good-bg);
+    padding: 4px 8px; border-radius: 4px;
+    letter-spacing: 0.06em;
+  }
+  .pattern-card.recommended { position: relative; }
+  .footer-note {
+    margin-top: 32px;
+    padding: 20px 24px;
+    background: rgba(62,79,224,0.04);
+    border-radius: 12px;
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .footer-note strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="landing">
+  <h1>Yuno KPI Dashboard — UX mockups</h1>
+  <p class="lede">
+    Four interactive mockups exploring how to drill from <strong>Strategic KPIs</strong> down to their
+    <strong>Headline KPIs</strong>. Same sample data on all four — only the interaction model differs.
+    Pick a pattern and play with it. Use the tab strip at the top of each mockup to flip between them.
+  </p>
+
+  <div class="pattern-grid">
+    <a class="pattern-card" href="mockup-pattern-a.html">
+      <span class="label">Pattern A</span>
+      <h2>Cascading panels</h2>
+      <p>Click strategic → first panel slides in. Click a headline → second panel slides next to it. Up to 3 columns visible. Best for cross-comparison; needs a wide screen.</p>
+    </a>
+    <a class="pattern-card" href="mockup-pattern-b.html">
+      <span class="label">Pattern B</span>
+      <h2>Breadcrumb panel</h2>
+      <p>Single panel; content replaces on drill. Breadcrumb at top shows depth and lets you jump back any level. Cleanest if you have 3+ tiers.</p>
+    </a>
+    <a class="pattern-card" href="mockup-pattern-c.html">
+      <span class="label">Pattern C</span>
+      <h2>Focus takeover</h2>
+      <p>Click strategic → main area transforms into a focused page (big chart, headlines as cards). Click a headline → side panel for detail. Best for board reviews and 1-on-1 storytelling.</p>
+    </a>
+    <a class="pattern-card recommended" href="mockup-pattern-d.html">
+      <span class="label">Pattern D</span>
+      <h2>Inline-expand rows</h2>
+      <p>Single panel; headlines as compact rows, click any row → expands inline showing chart + drivers. Strategic grid stays visible. Most efficient for executive scan-and-drill.</p>
+    </a>
+  </div>
+
+  <div class="footer-note">
+    <strong>Note:</strong> all numbers are sample/illustrative — not real Yuno data. Compare the
+    interaction patterns, not the values. The recommended Pattern D works well for daily executive use;
+    Pattern C is the fallback for board-style presentations.
+  </div>
+</div>
+</body>
+</html>

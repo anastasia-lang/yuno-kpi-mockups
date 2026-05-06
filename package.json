@@ -1,0 +1,12 @@
+{
+  "name": "yuno-kpi-mockups",
+  "version": "1.0.0",
+  "description": "Interactive UX mockups for the Yuno KPI Dashboard executive drill-down",
+  "private": true,
+  "scripts": {
+    "start": "npx serve -s . -l ${PORT:-8080}"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

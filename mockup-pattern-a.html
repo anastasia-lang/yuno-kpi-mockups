@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mockup A · Cascading panels</title>
+<link rel="stylesheet" href="mockup-shared.css">
+<style>
+  /* Pattern A: cascading panels — up to 2 drill panels stack to the right */
+  .app {
+    grid-template-columns: 220px 1fr 0 0;
+    transition: grid-template-columns 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .app.l1 { grid-template-columns: 220px 1fr 420px 0; }
+  .app.l2 { grid-template-columns: 220px minmax(280px, 1fr) 380px 380px; }
+
+  .drill-list { padding: 8px 0; }
+  .drill-row {
+    padding: 12px 24px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: 1fr auto 10px;
+    gap: 12px;
+    align-items: center;
+  }
+  .drill-row:hover { background: #F8FAFC; }
+  .drill-row.selected { background: rgba(62,79,224,0.06); border-left: 3px solid var(--primary); padding-left: 21px; }
+  .drill-row .h-name { font-size: 13px; font-weight: 500; }
+  .drill-row .h-value { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .drill-row .h-status { width: 8px; height: 8px; border-radius: 50%; }
+  .drill-row .h-status.good { background: var(--good); }
+  .drill-row .h-status.warn { background: var(--warn); }
+  .drill-row .h-status.bad  { background: var(--bad);  }
+
+  .detail-section { padding: 16px 24px; }
+  .detail-section h3 { font-size: 13px; margin-bottom: 8px; color: var(--text); font-weight: 600; }
+  .detail-section .label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 12px; margin-bottom: 4px; }
+  .detail-section .stat-line { font-size: 14px; color: var(--text); font-weight: 600; }
+  .driver-list ul { list-style: none; }
+  .driver-list li { padding: 6px 0; font-size: 12px; color: var(--text-muted); }
+  .driver-list li::before { content: '— '; color: var(--text-dim); }
+</style>
+</head>
+<body>
+<div class="mockup-chrome">
+  <span class="label">UX Mockup</span>
+  <a href="mockup-pattern-a.html" class="tab active">A · Cascading panels</a>
+  <a href="mockup-pattern-b.html" class="tab">B · Breadcrumb panel</a>
+  <a href="mockup-pattern-c.html" class="tab">C · Focus takeover</a>
+  <a href="mockup-pattern-d.html" class="tab">D · Inline-expand rows</a>
+  <span class="spacer"></span>
+  <span class="pattern-name">Strategic → Headlines panel → Headline detail panel</span>
+</div>
+
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brand">yuno</div>
+    <div class="nav-section">PAGES</div>
+    <div class="nav-item active">Executive Overview</div>
+    <div class="nav-item">Teams</div>
+  </aside>
+
+  <main id="main">
+    <h1>Executive Overview</h1>
+    <div class="sub">Click a strategic KPI → headlines panel slides in. Click a headline → detail panel slides next to it.</div>
+    <div id="grid"></div>
+  </main>
+
+  <aside class="panel" id="panel1" aria-hidden="true"></aside>
+  <aside class="panel" id="panel2" aria-hidden="true"></aside>
+</div>
+
+<script src="mockup-data.js"></script>
+<script>
+const STRATEGIC = window.MOCKUP_STRATEGIC;
+const PILLARS = window.MOCKUP_PILLARS;
+const sparkPath = window.mockupSparkPath;
+const color = window.mockupColor;
+
+let activeStrategic = null;
+let activeHeadlineIdx = null;
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  for (const pillar of PILLARS) {
+    const items = STRATEGIC.filter(s => s.pillar === pillar);
+    if (!items.length) continue;
+    const block = document.createElement('div');
+    block.className = 'pillar-group';
+    block.innerHTML = `
+      <div class="pillar-header">
+        <div class="pillar-tag">${items[0].pillarTag}</div>
+        <div class="pillar-name">${pillar}</div>
+      </div>
+      <div class="grid"></div>
+    `;
+    const inner = block.querySelector('.grid');
+    items.forEach(s => {
+      const card = document.createElement('div');
+      card.className = 'card' + (s.headlines.length ? ' has-headlines' : '');
+      card.dataset.id = s.id;
+      if (s.headlines.length) card.dataset.headlineCount = s.headlines.length;
+      card.innerHTML = `
+        <div class="pillar-tag">${s.pillarTag}</div>
+        <div class="sub-team">${s.subTeam}</div>
+        <div class="name">${s.name}</div>
+        <div class="value ${s.status}">${s.value}</div>
+        <div class="target"><span>TARGET: ${s.target}</span><span class="pct ${s.status}">${s.pct >= 0 ? '+' : ''}${s.pct}%</span></div>
+      `;
+      card.addEventListener('click', () => openLevel1(s));
+      inner.appendChild(card);
+    });
+    grid.appendChild(block);
+  }
+}
+
+function openLevel1(s) {
+  activeStrategic = s;
+  activeHeadlineIdx = null;
+  document.querySelectorAll('.card').forEach(c => c.classList.toggle('active', c.dataset.id === s.id));
+  document.getElementById('app').className = 'app l1';
+
+  const c = color(s.status);
+  const p1 = document.getElementById('panel1');
+  p1.setAttribute('aria-hidden', 'false');
+  p1.innerHTML = `
+    <div class="panel-header">
+      <div class="panel-eyebrow">${s.pillarTag} · ${s.pillar} · ${s.subTeam}</div>
+      <div class="panel-title-row">
+        <div class="panel-title">${s.name}</div>
+        <button class="close-btn" id="close1">Close ✕</button>
+      </div>
+      <div class="panel-stats">
+        <div class="big ${s.status}">${s.value}</div>
+        <div class="of">of ${s.target}</div>
+        <div class="pct ${s.status}" style="margin-left:auto;">${s.pct >= 0 ? '+' : ''}${s.pct}%</div>
+      </div>
+      <svg class="sparkline" viewBox="0 0 380 60" preserveAspectRatio="none">
+        <path d="${sparkPath(s.sparkData, 380, 60)} L 380 60 L 0 60 Z" fill="${c}" fill-opacity="0.12"/>
+        <path d="${sparkPath(s.sparkData, 380, 60)}" fill="none" stroke="${c}" stroke-width="2"/>
+      </svg>
+    </div>
+    ${s.headlines.length ? `<div class="panel-section-title"><span>Headlines · ${s.headlines.length}</span><span style="color: var(--text-dim); font-weight: 500; text-transform: none; letter-spacing: 0;">click to drill</span></div>
+    <div class="drill-list" id="drill-list"></div>` : `<div style="padding: 32px 24px; color: var(--text-muted); font-size: 13px; text-align: center;">No further breakdown.</div>`}
+  `;
+  document.getElementById('close1').addEventListener('click', closeAll);
+  if (s.headlines.length) {
+    const list = document.getElementById('drill-list');
+    s.headlines.forEach((h, idx) => {
+      const row = document.createElement('div');
+      row.className = 'drill-row';
+      row.innerHTML = `
+        <span class="h-name">${h.name}</span>
+        <span class="h-value">${h.value}</span>
+        <span class="h-status ${h.status}"></span>
+      `;
+      row.addEventListener('click', () => openLevel2(h, idx));
+      list.appendChild(row);
+    });
+  }
+
+  // Hide level 2 if it was open
+  document.getElementById('panel2').setAttribute('aria-hidden', 'true');
+}
+
+function openLevel2(h, idx) {
+  activeHeadlineIdx = idx;
+  document.querySelectorAll('#panel1 .drill-row').forEach((r, i) => r.classList.toggle('selected', i === idx));
+  document.getElementById('app').className = 'app l2';
+
+  const c = color(h.status);
+  const p2 = document.getElementById('panel2');
+  p2.setAttribute('aria-hidden', 'false');
+  p2.innerHTML = `
+    <div class="panel-header">
+      <div class="panel-eyebrow">${activeStrategic.name}</div>
+      <div class="panel-title-row">
+        <div class="panel-title" style="font-size: 18px;">${h.name}</div>
+        <button class="close-btn" id="close2">Close ✕</button>
+      </div>
+      <div class="panel-stats">
+        <div class="big ${h.status}" style="font-size: 24px;">${h.value}</div>
+        <div class="of">of ${h.target}</div>
+      </div>
+      <svg class="sparkline" viewBox="0 0 340 60" preserveAspectRatio="none">
+        <path d="${sparkPath(h.spark, 340, 60)} L 340 60 L 0 60 Z" fill="${c}" fill-opacity="0.12"/>
+        <path d="${sparkPath(h.spark, 340, 60)}" fill="none" stroke="${c}" stroke-width="2"/>
+      </svg>
+    </div>
+    <div class="detail-section">
+      <div class="label">Trend</div>
+      <div class="stat-line">${h.trend}</div>
+      <div class="driver-list">
+        <div class="label">Drivers</div>
+        <ul>${h.drivers.length ? h.drivers.map(d => `<li>${d}</li>`).join('') : '<li>No driver notes</li>'}</ul>
+      </div>
+    </div>
+  `;
+  document.getElementById('close2').addEventListener('click', () => {
+    document.getElementById('panel2').setAttribute('aria-hidden', 'true');
+    document.getElementById('app').className = 'app l1';
+    document.querySelectorAll('#panel1 .drill-row').forEach(r => r.classList.remove('selected'));
+  });
+}
+
+function closeAll() {
+  activeStrategic = null; activeHeadlineIdx = null;
+  document.getElementById('panel1').setAttribute('aria-hidden', 'true');
+  document.getElementById('panel2').setAttribute('aria-hidden', 'true');
+  document.getElementById('app').className = 'app';
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+}
+
+renderGrid();
+</script>
+</body>
+</html>

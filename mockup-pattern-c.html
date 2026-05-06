@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mockup C · Focus takeover</title>
+<link rel="stylesheet" href="mockup-shared.css">
+<style>
+  /* Pattern C: clicking a strategic transforms the entire main area into a
+     focused view of that KPI. Side panel opens for a deeper headline drill. */
+  .app {
+    grid-template-columns: 220px 1fr 0;
+    transition: grid-template-columns 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .app.side-open { grid-template-columns: 220px 1fr 460px; }
+
+  .focus-header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+  }
+  .focus-eyebrow {
+    font-size: 11px; color: var(--text-dim);
+    font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .focus-title-row {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 16px;
+  }
+  .focus-title { font-size: 32px; font-weight: 700; line-height: 1.1; }
+  .focus-stats { display: flex; align-items: baseline; gap: 16px; }
+  .focus-stats .big { font-size: 48px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .focus-stats .of { color: var(--text-muted); font-size: 14px; }
+  .focus-stats .pct { font-size: 13px; padding: 4px 10px; }
+  .focus-chart { width: 100%; height: 140px; margin-top: 12px; }
+
+  .headline-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+  }
+  .h-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+  }
+  .h-card:hover { border-color: #C7D2FE; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+  .h-card.active { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(62,79,224,0.15); }
+  .h-card .h-name { font-size: 11px; color: var(--text-muted); font-weight: 500; margin-bottom: 8px; line-height: 1.3; min-height: 28px; }
+  .h-card .h-value { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .h-card .h-status-dot { position: absolute; top: 12px; right: 12px; width: 8px; height: 8px; border-radius: 50%; }
+  .h-card .h-status-dot.good { background: var(--good); }
+  .h-card .h-status-dot.warn { background: var(--warn); }
+  .h-card .h-status-dot.bad  { background: var(--bad);  }
+
+  .back-link {
+    display: inline-flex; align-items: center;
+    color: var(--primary);
+    background: transparent; border: none;
+    font-size: 13px; font-weight: 500; cursor: pointer;
+    margin-bottom: 16px; padding: 0;
+    gap: 4px;
+  }
+  .back-link:hover { text-decoration: underline; }
+
+  .empty-headlines {
+    padding: 32px;
+    background: white;
+    border: 1px dashed var(--border);
+    border-radius: 12px;
+    color: var(--text-muted);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .panel-detail-section { padding: 16px 24px; overflow-y: auto; flex: 1; }
+  .panel-detail-section .label { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 12px; margin-bottom: 4px; }
+  .driver-list ul { list-style: none; }
+  .driver-list li { padding: 6px 0; font-size: 12px; color: var(--text-muted); }
+  .driver-list li::before { content: '— '; color: var(--text-dim); }
+</style>
+</head>
+<body>
+<div class="mockup-chrome">
+  <span class="label">UX Mockup</span>
+  <a href="mockup-pattern-a.html" class="tab">A · Cascading panels</a>
+  <a href="mockup-pattern-b.html" class="tab">B · Breadcrumb panel</a>
+  <a href="mockup-pattern-c.html" class="tab active">C · Focus takeover</a>
+  <a href="mockup-pattern-d.html" class="tab">D · Inline-expand rows</a>
+  <span class="spacer"></span>
+  <span class="pattern-name">Click strategic → main area transforms · headline opens side panel</span>
+</div>
+
+<div class="app" id="app">
+  <aside class="sidebar">
+    <div class="brand">yuno</div>
+    <div class="nav-section">PAGES</div>
+    <div class="nav-item active">Executive Overview</div>
+    <div class="nav-item">Teams</div>
+  </aside>
+
+  <main id="main"></main>
+
+  <aside class="panel" id="panel" aria-hidden="true"></aside>
+</div>
+
+<script src="mockup-data.js"></script>
+<script>
+const STRATEGIC = window.MOCKUP_STRATEGIC;
+const PILLARS = window.MOCKUP_PILLARS;
+const sparkPath = window.mockupSparkPath;
+const color = window.mockupColor;
+
+let mode = 'overview'; // 'overview' | 'focus'
+let focusedStrategic = null;
+
+function renderOverview() {
+  mode = 'overview';
+  focusedStrategic = null;
+  document.getElementById('panel').setAttribute('aria-hidden', 'true');
+  document.getElementById('app').className = 'app';
+
+  const main = document.getElementById('main');
+  main.innerHTML = `
+    <h1>Executive Overview</h1>
+    <div class="sub">Click any strategic KPI → main area becomes a focused view of that KPI. Click a headline → side panel opens.</div>
+    <div id="grid"></div>
+  `;
+  const grid = document.getElementById('grid');
+  for (const pillar of PILLARS) {
+    const items = STRATEGIC.filter(s => s.pillar === pillar);
+    if (!items.length) continue;
+    const block = document.createElement('div');
+    block.className = 'pillar-group';
+    block.innerHTML = `
+      <div class="pillar-header">
+        <div class="pillar-tag">${items[0].pillarTag}</div>
+        <div class="pillar-name">${pillar}</div>
+      </div>
+      <div class="grid"></div>
+    `;
+    const inner = block.querySelector('.grid');
+    items.forEach(s => {
+      const card = document.createElement('div');
+      card.className = 'card' + (s.headlines.length ? ' has-headlines' : '');
+      card.dataset.id = s.id;
+      if (s.headlines.length) card.dataset.headlineCount = s.headlines.length;
+      card.innerHTML = `
+        <div class="pillar-tag">${s.pillarTag}</div>
+        <div class="sub-team">${s.subTeam}</div>
+        <div class="name">${s.name}</div>
+        <div class="value ${s.status}">${s.value}</div>
+        <div class="target"><span>TARGET: ${s.target}</span><span class="pct ${s.status}">${s.pct >= 0 ? '+' : ''}${s.pct}%</span></div>
+      `;
+      card.addEventListener('click', () => renderFocus(s));
+      inner.appendChild(card);
+    });
+    grid.appendChild(block);
+  }
+}
+
+function renderFocus(s) {
+  mode = 'focus';
+  focusedStrategic = s;
+  document.getElementById('panel').setAttribute('aria-hidden', 'true');
+  document.getElementById('app').className = 'app';
+
+  const c = color(s.status);
+  const main = document.getElementById('main');
+  main.innerHTML = `
+    <button class="back-link" id="back-btn">← Back to Executive Overview</button>
+    <div class="focus-header">
+      <div class="focus-eyebrow">${s.pillarTag} · ${s.pillar} · ${s.subTeam}</div>
+      <div class="focus-title-row">
+        <div class="focus-title">${s.name}</div>
+        <div class="focus-stats">
+          <div class="big ${s.status}">${s.value}</div>
+          <div class="of">of ${s.target} target</div>
+          <div class="pct ${s.status}">${s.pct >= 0 ? '+' : ''}${s.pct}%</div>
+        </div>
+      </div>
+      <svg class="focus-chart" viewBox="0 0 1000 140" preserveAspectRatio="none">
+        <path d="${sparkPath(s.sparkData, 1000, 140)} L 1000 140 L 0 140 Z" fill="${c}" fill-opacity="0.1"/>
+        <path d="${sparkPath(s.sparkData, 1000, 140)}" fill="none" stroke="${c}" stroke-width="2.5"/>
+      </svg>
+    </div>
+    <div class="pillar-name" style="margin-bottom: 12px;">Headlines${s.headlines.length ? ' · ' + s.headlines.length : ''}</div>
+    ${s.headlines.length ? '<div class="headline-cards" id="hcards"></div>' : '<div class="empty-headlines">No headline breakdown for this metric — top-line only.</div>'}
+  `;
+  document.getElementById('back-btn').addEventListener('click', renderOverview);
+  if (s.headlines.length) {
+    const hgrid = document.getElementById('hcards');
+    s.headlines.forEach((h, i) => {
+      const card = document.createElement('div');
+      card.className = 'h-card';
+      card.innerHTML = `
+        <div class="h-status-dot ${h.status}"></div>
+        <div class="h-name">${h.name}</div>
+        <div class="h-value ${h.status}" style="color: ${color(h.status)};">${h.value}</div>
+        <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">target ${h.target} · ${h.trend}</div>
+      `;
+      card.addEventListener('click', () => openHeadlinePanel(h, i, card));
+      hgrid.appendChild(card);
+    });
+  }
+}
+
+function openHeadlinePanel(h, idx, cardEl) {
+  document.querySelectorAll('.h-card').forEach(el => el.classList.remove('active'));
+  if (cardEl) cardEl.classList.add('active');
+
+  const panel = document.getElementById('panel');
+  document.getElementById('app').className = 'app side-open';
+  panel.setAttribute('aria-hidden', 'false');
+
+  const c = color(h.status);
+  panel.innerHTML = `
+    <div class="panel-header">
+      <div class="panel-eyebrow">${focusedStrategic.name}</div>
+      <div class="panel-title-row">
+        <div class="panel-title">${h.name}</div>
+        <button class="close-btn" id="close-btn">Close ✕</button>
+      </div>
+      <div class="panel-stats">
+        <div class="big ${h.status}">${h.value}</div>
+        <div class="of">of ${h.target}</div>
+        <div class="pct ${h.status}" style="margin-left:auto;">${h.trend}</div>
+      </div>
+      <svg class="sparkline" viewBox="0 0 400 60" preserveAspectRatio="none">
+        <path d="${sparkPath(h.spark, 400, 60)} L 400 60 L 0 60 Z" fill="${c}" fill-opacity="0.12"/>
+        <path d="${sparkPath(h.spark, 400, 60)}" fill="none" stroke="${c}" stroke-width="2"/>
+      </svg>
+    </div>
+    <div class="panel-detail-section">
+      <div class="label">Drivers</div>
+      <ul style="list-style:none; margin-top:4px;">
+        ${h.drivers.length ? h.drivers.map(d => `<li style="padding:6px 0; font-size:13px; color: var(--text-muted);">— ${d}</li>`).join('') : '<li style="font-size: 13px; color: var(--text-dim);">No driver notes</li>'}
+      </ul>
+    </div>
+  `;
+  document.getElementById('close-btn').addEventListener('click', () => {
+    document.getElementById('panel').setAttribute('aria-hidden', 'true');
+    document.getElementById('app').className = 'app';
+    document.querySelectorAll('.h-card').forEach(el => el.classList.remove('active'));
+  });
+}
+
+renderOverview();
+</script>
+</body>
+</html>
